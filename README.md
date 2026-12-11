@@ -1,3 +1,17 @@
+## 本 fork 的修改说明
+
+这是 [DicSeek/gemlatch](https://github.com/DicSeek/gemlatch) 的 fork，记录我自己的部署方式和外围更改。完整版见 [修改说明.md](修改说明.md)，托盘程序见 [windows-tray/](windows-tray/)。以下为上游 README 原文。
+
+- **本体未改**：GemLatch 源码没有改，用官方 Release **v0.6.4** 现成程序；本 fork 只新增文件，许可证沿用上游 GPLv3。
+- **Windows 托盘包装程序**（新增 `windows-tray/tray.ps1`）：上游没有托盘图标，写了个 WinForms NotifyIcon 托盘包着它管启停，右键菜单：启动 / 停止 / 重启 / 复制地址 / 换文件夹 / 日志 / 开机自启 / 退出；由托盘拉起 `gemlatch.exe`，启动参数 `--enable-shell-exec --unrestricted-fs`。
+- **开机自启**：计划任务 `GemLatchTray`，登录触发启动托盘，托盘再拉起 GemLatch（登录后启动，不是开机未登录就跑）。
+- **配置口径**（`%LOCALAPPDATA%\GemLatch\`）：只用**默认模式**，不开子代理（delegate）模式；权限全开放——`root.txt` 起始目录指向用户目录（Gemini 自己用 shell 定位项目），`allowlist.toml` 里 `allow_shell_exec = true`、`allow_unrestricted_fs = true`、`allowed_write_globs = ["**"]`，redaction 敏感文件拦截保持开启，默认 presets 为 `cargo_check` / `cargo_test` / `git_readonly`。踩过的坑：`allowlist.toml` 带 UTF-8 BOM 且缺必填 `presets` 时 TOML 解析报错退出，重写为无 BOM 并补 presets 后正常；`tray.ps1` 则需要 UTF-8 BOM，否则 PowerShell 5.1 读中文菜单乱码。
+- **网络入口**：Tailscale Funnel 固定域名指向本机 `127.0.0.1:3006`，不用 cloudflared / ngrok；Gemini「关联应用 → 自定义」填完整 MCP 地址，客户端 ID / 客户端密码留空。
+- **部署位置**：笔记本（Windows）桌面 `cchh\gemini-local-mcp`；手机服务器（Linux arm64，Termux + proot Debian）`/root/gemlatch`，同样默认模式 + 全开放，nohup + 启动脚本常驻。
+- **风险提醒**：全开放意味着 Gemini 连上就能在电脑上跑任意命令、读写任意文件，唯一的门是 MCP 地址里的密钥；完整地址绝不要外传、不要提交到仓库（这里只有占位写法）。
+
+---
+
 [简体中文](README.zh-CN.md) | **English**
 
 # GemLatch
